@@ -63,8 +63,14 @@ if __name__ == "__main__":
         action_noise=NormalActionNoise(mean=np.zeros(n_actions), sigma=0.1 * np.ones(n_actions)),
     )
     sac_kwargs = dict(learning_starts=10000, batch_size=batch_size, train_freq=train_freq)
-    # DDPG / DDPGSL: no exploration noise at all - no random warm-up actions and no action noise
-    ddpg_kwargs = dict(learning_starts=0, batch_size=batch_size, train_freq=train_freq, action_noise=None)
+    # DDPG / DDPGSL: as before 4 Nov 2026 (same as TD3) - Gaussian exploration noise, mean 0, sigma 0.1 on every
+    # action dimension, after 10,000 warm-up steps of uniform random actions
+    ddpg_kwargs = dict(
+        learning_starts=10000,
+        batch_size=batch_size,
+        train_freq=train_freq,
+        action_noise=NormalActionNoise(mean=np.zeros(n_actions), sigma=0.1 * np.ones(n_actions)),
+    )
 
     if agent_name == 'DDPG':
         model = DDPG('MlpPolicy', env, verbose=2, device=run_device, buffer_size=buffer_size, **ddpg_kwargs)

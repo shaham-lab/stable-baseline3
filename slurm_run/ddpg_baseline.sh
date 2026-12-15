@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=ddpg_base
-#SBATCH --partition=shaham-L4
+#SBATCH --partition=shaham-L4-fast
 #SBATCH --cpus-per-task=5
 #SBATCH --mem=35G
 
@@ -63,7 +63,7 @@ DEVICE="cpu"
 TF_LAMBDA=0
 AGENT_NAME="DDPG"
 RESULTS_DIR=$SB3_DIR/results/$AGENT_NAME
-TIMESTEPS=1000000
+TIMESTEPS=${TIMESTEPS:-1000000}  # sbatch --export=ALL,TIMESTEPS=<n> for another length
 GYM_ENV_NAME="${ENV_NAME}-v5"
 BUFFER_SIZE=1000000
 
