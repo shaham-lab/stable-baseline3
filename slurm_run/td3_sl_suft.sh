@@ -81,15 +81,15 @@ PYTHON=~/miniconda3/envs/stable-baselines3-mujoco/bin/python
 DEVICE="cpu"
 AGENT_NAME="TD3SL"
 RESULTS_DIR=$SB3_DIR/results/$AGENT_NAME
-TIMESTEPS=10000000
+TIMESTEPS=${TIMESTEPS:-10000000}  # sbatch --export=ALL,TIMESTEPS=<n> for another length
 GYM_ENV_NAME="${ENV_NAME}-v5"
 TOTAL_BUFFER_SIZE=1000000
 LONG_BUFFER_SIZE=$((TOTAL_BUFFER_SIZE - SHORT_BUFFER_SIZE))
 
 # One core per run: stop PyTorch / NumPy from spawning extra threads
-export OMP_NUM_THREADS=1
-export MKL_NUM_THREADS=1
-export OPENBLAS_NUM_THREADS=1
+export OMP_NUM_THREADS=${THREADS_PER_RUN:-1}
+export MKL_NUM_THREADS=${THREADS_PER_RUN:-1}
+export OPENBLAS_NUM_THREADS=${THREADS_PER_RUN:-1}
 export PYTHONUNBUFFERED=1
 # Import stable_baselines3 from this repo (mujoco_10M.py appends the old repo to sys.path)
 export PYTHONPATH="$SB3_DIR${PYTHONPATH:+:$PYTHONPATH}"
