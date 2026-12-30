@@ -29,6 +29,14 @@ from stable_baselines3.dqn.dqn_der import DQNDER
 from stable_baselines3.dqn.dqnsl_der import DQNSLDER
 from stable_baselines3.dqn.dqn_ere import DQNERE
 from stable_baselines3.dqn.dqnsl_ere import DQNSLERE
+from stable_baselines3.dqn.rainbow_lite_replay import (
+    RainbowLiteCER,
+    RainbowLiteDER,
+    RainbowLiteERE,
+    RainbowLiteSLCER,
+    RainbowLiteSLDER,
+    RainbowLiteSLERE,
+)
 from stable_baselines3.common.callbacks import EvalCallback
 
 import time
@@ -244,6 +252,40 @@ if __name__ == "__main__":
         model = DQNSLERE('CnnPolicy', env, verbose=2, device=run_device, tf_lambda=tf_lambda, buffer_size=short_buffer_size,
                          long_term_buffer_size=buffer_size, sampling_fraction=sampling_fraction,
                          ere_continuous_updates=ere_continuous_updates)
+    elif agent_name in ('RainbowLiteCER', 'RainbowLiteDER', 'RainbowLiteERE',
+                        'RainbowLiteSLCER', 'RainbowLiteSLDER', 'RainbowLiteSLERE'):
+        # Rainbow Lite (DDQN + n-step + PER + dueling) + CER / DER / ERE. Arguments after the buffer size (long term one for SL):
+        #   single buffer: [n_steps] [method argument]
+        #   short-long:    <short_buffer_size> <sampling_fraction> [n_steps] [prioritize_short_term] [method argument]
+        # method argument: CER: number of latest transitions in every batch or train_freq (default), DER: der_lambda
+        # (default 0.1), ERE: ere_continuous_updates (default true: usual updates + ERE updates, twice the updates of
+        # Rainbow Lite; false: ERE updates only)
+        args = sys.argv[8:]
+        agent_kwargs = {"buffer_size": buffer_size}
+        if "SL" in agent_name:
+            agent_kwargs = {"buffer_size": int(args.pop(0)), "long_term_buffer_size": buffer_size,
+                            "sampling_fraction": float(args.pop(0))}
+            print("short_buffer_size", agent_kwargs["buffer_size"])
+            print("sampling_fraction", agent_kwargs["sampling_fraction"])
+        agent_kwargs["n_steps"] = int(args.pop(0)) if args else 3
+        print("n_steps", agent_kwargs["n_steps"])
+        if "SL" in agent_name:
+            agent_kwargs["prioritize_short_term"] = args.pop(0).lower() in ("true", "1") if args else False
+            print("prioritize_short_term", agent_kwargs["prioritize_short_term"])
+        if agent_name.endswith("CER"):
+            cer_n_latest = args.pop(0) if args else "train_freq"
+            print("cer_n_latest", cer_n_latest)
+            agent_kwargs["cer_n_latest"] = None if cer_n_latest == "train_freq" else int(cer_n_latest)
+        elif agent_name.endswith("DER"):
+            agent_kwargs["der_lambda"] = float(args.pop(0)) if args else 0.1
+            print("der_lambda", agent_kwargs["der_lambda"])
+        else:
+            agent_kwargs["ere_continuous_updates"] = args.pop(0).lower() in ("true", "1") if args else True
+            print("ere_continuous_updates", agent_kwargs["ere_continuous_updates"])
+        agent_class = {"RainbowLiteCER": RainbowLiteCER, "RainbowLiteDER": RainbowLiteDER, "RainbowLiteERE": RainbowLiteERE,
+                       "RainbowLiteSLCER": RainbowLiteSLCER, "RainbowLiteSLDER": RainbowLiteSLDER,
+                       "RainbowLiteSLERE": RainbowLiteSLERE}[agent_name]
+        model = agent_class('CnnPolicy', env, verbose=2, device=run_device, tf_lambda=tf_lambda, **agent_kwargs)
 
     else:
         print("ERROR - no valid agent")

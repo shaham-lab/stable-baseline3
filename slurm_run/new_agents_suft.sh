@@ -8,6 +8,8 @@
 # One run (Atari game, run number) of one of the new agents on one GPU and one CPU core:
 #   single buffer (1M):           DQNDueling, DDQNNStepPERDueling, DQNDER (H1 + H2 budget 1M), DQNERE
 #   short-long (short + long 1M): DQNSLDueling, DDQNSLNStepPERDueling, DQNSLDER (long DER budget 1M - short), DQNSLERE
+#   Rainbow Lite + CER / DER / ERE: RainbowLiteCER, RainbowLiteDER, RainbowLiteERE (single buffer),
+#                                   RainbowLiteSLCER, RainbowLiteSLDER, RainbowLiteSLERE (short-long)
 # RAM: 55G - the 1M transitions peak at ~53.7GB (observations + next observations) including the process overhead
 # (every configuration holds 1M transitions in total)
 # DDQN(SL)NStepPERDueling use the Rainbow n-step length 3 (PER alpha 0.5; the SL one prioritizes both buffers),
@@ -38,6 +40,7 @@ PAIRS=("$@")
 N_STEPS=3
 DER_LAMBDA=${DER_LAMBDA:-0.1}
 ERE_CONTINUOUS=${ERE_CONTINUOUS:-true}
+CER_N_LATEST=${CER_N_LATEST:-train_freq}
 # SHORT_LONG: 1 for the short-long agents; AGENT_ARGS: the agent's optional atari100k.py arguments; LOG_SUFFIX: in the log name
 case $AGENT_NAME in
   DQNDueling)            SHORT_LONG=0; AGENT_ARGS=();                      LOG_SUFFIX="" ;;
@@ -48,7 +51,13 @@ case $AGENT_NAME in
   DDQNSLNStepPERDueling) SHORT_LONG=1; AGENT_ARGS=("$N_STEPS" true);       LOG_SUFFIX="_n_steps_${N_STEPS}_per_short_true" ;;
   DQNSLDER)              SHORT_LONG=1; AGENT_ARGS=("$DER_LAMBDA");         LOG_SUFFIX="_der_lambda_${DER_LAMBDA}" ;;
   DQNSLERE)              SHORT_LONG=1; AGENT_ARGS=("$ERE_CONTINUOUS");     LOG_SUFFIX="_ere_continuous_${ERE_CONTINUOUS}" ;;
-  *) echo "Unknown agent '$AGENT_NAME' (DQNDueling, DDQNNStepPERDueling, DQNDER, DQNERE, DQNSLDueling, DDQNSLNStepPERDueling, DQNSLDER, DQNSLERE)" >&2; exit 1 ;;
+  RainbowLiteCER)        SHORT_LONG=0; AGENT_ARGS=("$N_STEPS" "$CER_N_LATEST");        LOG_SUFFIX="_n_steps_${N_STEPS}_cer_latest_${CER_N_LATEST}" ;;
+  RainbowLiteDER)        SHORT_LONG=0; AGENT_ARGS=("$N_STEPS" "$DER_LAMBDA");          LOG_SUFFIX="_n_steps_${N_STEPS}_der_lambda_${DER_LAMBDA}" ;;
+  RainbowLiteERE)        SHORT_LONG=0; AGENT_ARGS=("$N_STEPS" "$ERE_CONTINUOUS");      LOG_SUFFIX="_n_steps_${N_STEPS}_ere_continuous_${ERE_CONTINUOUS}" ;;
+  RainbowLiteSLCER)      SHORT_LONG=1; AGENT_ARGS=("$N_STEPS" true "$CER_N_LATEST");   LOG_SUFFIX="_n_steps_${N_STEPS}_per_short_true_cer_latest_${CER_N_LATEST}" ;;
+  RainbowLiteSLDER)      SHORT_LONG=1; AGENT_ARGS=("$N_STEPS" true "$DER_LAMBDA");     LOG_SUFFIX="_n_steps_${N_STEPS}_per_short_true_der_lambda_${DER_LAMBDA}" ;;
+  RainbowLiteSLERE)      SHORT_LONG=1; AGENT_ARGS=("$N_STEPS" true "$ERE_CONTINUOUS"); LOG_SUFFIX="_n_steps_${N_STEPS}_per_short_true_ere_continuous_${ERE_CONTINUOUS}" ;;
+  *) echo "Unknown agent '$AGENT_NAME' (DQNDueling, DDQNNStepPERDueling, DQNDER, DQNERE, DQNSLDueling, DDQNSLNStepPERDueling, DQNSLDER, DQNSLERE, RainbowLite[SL]CER, RainbowLite[SL]DER, RainbowLite[SL]ERE)" >&2; exit 1 ;;
 esac
 if [ "$SHORT_LONG" = 1 ] && ! [[ $SHORT_BUFFER_SIZE =~ ^[1-9][0-9]*$ ]]; then
   echo "$AGENT_NAME needs a <short_buffer_size> > 0, got '$SHORT_BUFFER_SIZE'" >&2

@@ -19,6 +19,7 @@
 # Usage:
 #   ./submit_new_agents_shaham.sh                          the 8 job arrays
 #   ONLY="Dueling DER" ./submit_new_agents_shaham.sh       only these agents (Dueling, Rainbow, DER, ERE)
+#   ONLY="RainbowCER RainbowDER RainbowERE" ./submit_new_agents_shaham.sh   Rainbow Lite + CER / DER / ERE (not in the default)
 #   CONFIGS=sl ./submit_new_agents_shaham.sh               only these configurations (single, sl)
 #   RUNS="1 2" ./submit_new_agents_shaham.sh               only these runs
 #   ERE_CONTINUOUS=false ./submit_new_agents_shaham.sh     ERE updates only (paper; default: the usual DQN updates every
@@ -74,7 +75,10 @@ for AGENT in "${AGENT_LIST[@]}"; do
     Rainbow) SINGLE_AGENT=DDQNNStepPERDueling; SL_AGENT=DDQNSLNStepPERDueling; JOB_PREFIX=rainbow ;;
     DER)     SINGLE_AGENT=DQNDER;              SL_AGENT=DQNSLDER;              JOB_PREFIX=der ;;
     ERE)     SINGLE_AGENT=DQNERE;              SL_AGENT=DQNSLERE;              JOB_PREFIX=ere ;;
-    *) echo "Unknown agent $AGENT (Dueling, Rainbow, DER, ERE)" >&2; exit 1 ;;
+    RainbowCER) SINGLE_AGENT=RainbowLiteCER;   SL_AGENT=RainbowLiteSLCER;      JOB_PREFIX=rainbow_cer ;;
+    RainbowDER) SINGLE_AGENT=RainbowLiteDER;   SL_AGENT=RainbowLiteSLDER;      JOB_PREFIX=rainbow_der ;;
+    RainbowERE) SINGLE_AGENT=RainbowLiteERE;   SL_AGENT=RainbowLiteSLERE;      JOB_PREFIX=rainbow_ere ;;
+    *) echo "Unknown agent $AGENT (Dueling, Rainbow, DER, ERE, RainbowCER, RainbowDER, RainbowERE)" >&2; exit 1 ;;
   esac
   for CONFIG in "${CONFIG_LIST[@]}"; do
     case $CONFIG in

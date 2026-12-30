@@ -2938,7 +2938,8 @@ def describe_replay_buffer(replay_buffer: ReplayBuffer) -> str:
             kind = f"combined experience replay (latest {buffer.n_latest} transition(s) per env in every batch, the rest sampled uniformly)"
         else:
             kind = "uniform sampling"
-        return f"{kind}, size {buffer.buffer_size * buffer.n_envs}"
+        # description_suffix: replay method added by the buffers of common/rainbow_lite_buffers.py
+        return f"{kind}, size {buffer.buffer_size * buffer.n_envs}" + getattr(buffer, "description_suffix", "")
 
     long_term_buffer = getattr(replay_buffer, "long_term_buffer", None)
     if long_term_buffer is None:
